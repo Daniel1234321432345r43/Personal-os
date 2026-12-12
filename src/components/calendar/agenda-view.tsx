@@ -1,9 +1,9 @@
 import { motion } from "framer-motion";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { formatCurrency, formatDateLong, formatDuration } from "@/lib/format";
+import { formatDateLong, formatDuration } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import type { DayCell, DayEvents } from "./types";
+import { getAllDayTasks, type DayCell, type DayEvents } from "./types";
 import type { Subject } from "@/lib/types";
 import { Check, Dumbbell } from "lucide-react";
 
@@ -71,13 +71,7 @@ export function AgendaView({
               </div>
 
               <div className="mt-2.5 space-y-2">
-                {/* Exámenes y entregas */}
-                {[
-                  ...events.exams,
-                  ...events.assignments,
-                  ...events.tasks,
-                  ...events.studySessions,
-                ].map((t) => {
+                {getAllDayTasks(events).map((t) => {
                   const sub = t.subject_id ? subjectById.get(t.subject_id) : null;
                   const isDone = t.status === "done";
                   return (
@@ -92,7 +86,7 @@ export function AgendaView({
                           className={cn(
                             "flex h-4 w-4 shrink-0 items-center justify-center rounded border",
                             isDone
-                              ? "bg-primary text-primary-foreground border-primary"
+                              ? "border-primary bg-primary text-primary-foreground"
                               : "border-input",
                           )}
                         >
@@ -109,9 +103,8 @@ export function AgendaView({
                         </button>
                         <span
                           className={cn(
-                            "min-w-0",
-                            isDone && "line-through text-muted-foreground font-normal",
-                            "font-medium",
+                            "min-w-0 font-medium",
+                            isDone && "font-normal text-muted-foreground line-through",
                           )}
                         >
                           {t.title}
@@ -136,28 +129,6 @@ export function AgendaView({
                   );
                 })}
 
-                {/* Finanzas */}
-                {[...events.incomes, ...events.expenses].map((tx) => (
-                  <div
-                    key={tx.id}
-                    className="flex min-w-0 items-center justify-between gap-2 rounded-md bg-muted/40 p-2 text-xs"
-                  >
-                    <span className="min-w-0 font-medium">
-                      {tx.category} {tx.description ? `· ${tx.description}` : ""}
-                    </span>
-                    <span
-                      className={cn(
-                        "shrink-0 font-semibold",
-                        tx.type === "income" ? "text-emerald-600" : "text-rose-600",
-                      )}
-                    >
-                      {tx.type === "income" ? "+" : "-"}
-                      {formatCurrency(Number(tx.amount))}
-                    </span>
-                  </div>
-                ))}
-
-                {/* Entrenamientos */}
                 {events.workouts.map((w) => (
                   <div
                     key={w.id}

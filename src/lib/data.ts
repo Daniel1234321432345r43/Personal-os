@@ -3,33 +3,12 @@ import type {
   Workout,
   Habit,
   HabitCompletion,
-  Transaction,
   Subject,
   Grade,
-  PlannedExpense,
   WorkoutSchedule,
   SleepLog,
   SleepSettings,
 } from "@/lib/types";
-
-export interface FinanceSummary {
-  income: number;
-  expenses: number;
-  balance: number;
-  /** Saldo total acumulado: ingresos históricos menos gastos históricos. */
-  totalBalance: number;
-  budget: number | null;
-  /** Total de gastos futuros planificados aún no ejecutados */
-  plannedExpenses: number;
-  /** Total de ingresos futuros planificados aún no cobrados */
-  plannedIncome: number;
-  /** Total comprometido: gastos reales + gastos planificados */
-  committedExpenses: number;
-  /** Presupuesto restante respecto al gasto real actual */
-  remainingBudget: number | null;
-  /** Presupuesto restante proyectado una vez se realicen los gastos planificados */
-  projectedRemaining: number | null;
-}
 
 export interface DashboardData {
   subjects: Subject[];
@@ -39,54 +18,9 @@ export interface DashboardData {
   workoutSchedule: WorkoutSchedule[];
   habits: Habit[];
   habitCompletions: HabitCompletion[];
-  transactions: Transaction[];
   grades: Grade[];
-  budget: number | null;
-  plannedExpenses: PlannedExpense[];
   sleepLogs: SleepLog[];
   sleepSettings: SleepSettings | null;
-  finance: FinanceSummary;
-}
-
-/** Calcula el resumen financiero a partir de las transacciones, el presupuesto y los gastos previstos. */
-export function computeFinance(
-  transactions: Transaction[],
-  budget: number | null,
-  plannedExpenses: PlannedExpense[] = [],
-): FinanceSummary {
-  let income = 0;
-  let expenses = 0;
-  for (const t of transactions) {
-    const amount = Number(t.amount);
-    if (t.type === "income") income += amount;
-    else expenses += amount;
-  }
-
-  let planned = 0;
-  let plannedIncome = 0;
-  for (const p of plannedExpenses) {
-    if (p.is_completed) continue;
-    if (p.kind === "income") plannedIncome += Number(p.amount);
-    else planned += Number(p.amount);
-  }
-
-  const committed = expenses + planned;
-
-  return {
-    income,
-    expenses,
-    balance: income - expenses,
-    totalBalance: income - expenses,
-    budget,
-    plannedExpenses: planned,
-    plannedIncome,
-    committedExpenses: committed,
-    remainingBudget: budget != null ? Math.max(0, budget - expenses) : null,
-    // El dinero que esperas cobrar también cuenta: si te falta para un recibo,
-    // un ingreso previsto puede cubrirlo.
-    projectedRemaining:
-      budget != null ? Math.max(0, budget - committed + plannedIncome) : null,
-  };
 }
 
 export interface SubjectGradeStats {
@@ -142,4 +76,3 @@ export function computeSubjectGradeStats(grades: Grade[]): SubjectGradeStats {
     accumulatedScore: Number(accumulatedScore.toFixed(2)),
   };
 }
-

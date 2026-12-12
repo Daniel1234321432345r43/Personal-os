@@ -33,7 +33,6 @@ import {
   LogOut,
   UserX,
   MoonStar,
-  Wallet,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/env";
@@ -41,7 +40,6 @@ import { isXpCapDisabled, setXpCapDisabled } from "@/lib/xp-cap";
 import { resetTree } from "@/lib/xp-system";
 import { SleepScheduleForm } from "@/components/forms/sleep-schedule-form";
 import { DEFAULT_SLEEP_SETTINGS } from "@/lib/sleep";
-import { AppleWalletCard } from "@/components/settings/apple-wallet-card";
 import { cn } from "@/lib/utils";
 
 type SettingsModule =
@@ -50,7 +48,6 @@ type SettingsModule =
   | "notifications"
   | "academic"
   | "sport"
-  | "finance"
   | "health";
 
 const MODULES: {
@@ -65,8 +62,7 @@ const MODULES: {
   { id: "notifications", label: "Notificaciones", shortLabel: "Avisos", description: "Avisos push, recordatorios y hábitos", icon: Bell },
   { id: "academic", label: "Estudios", shortLabel: "Estudios", description: "Límite de XP, asignaturas y árbol", icon: Timer },
   { id: "sport", label: "Entrenos", shortLabel: "Entrenos", description: "Horarios semanales y días de descanso", icon: Dumbbell },
-  { id: "finance", label: "Finanzas", shortLabel: "Finanzas", description: "Apple Wallet, mensualidades y saldo", icon: Wallet },
-  { id: "health", label: "Salud", shortLabel: "Salud", description: "Objetivos y recordatorios de sueño", icon: MoonStar },
+  { id: "health", label: "Sueño", shortLabel: "Sueño", description: "Objetivos y recordatorios de sueño", icon: MoonStar },
 ];
 
 function LoadingState() {
@@ -80,8 +76,8 @@ function LoadingState() {
         <Skeleton className="h-6 w-20 sm:w-24 rounded-full" />
       </div>
       <div className="rounded-2xl border bg-card/70 p-1 sm:p-1.5">
-        <div className="grid grid-cols-7 gap-1">
-          {Array.from({ length: 7 }).map((_, i) => (
+        <div className="grid grid-cols-6 gap-1">
+          {Array.from({ length: 6 }).map((_, i) => (
             <Skeleton key={i} className="h-12 sm:h-10 w-full rounded-xl" />
           ))}
         </div>
@@ -218,7 +214,7 @@ export function SettingsClient() {
           ? {
               ok: true,
               message:
-                "Todo restablecido. Se han borrado tus asignaturas, tareas, entrenamientos, hábitos, transacciones y calificaciones. La API key de la IA se ha conservado.",
+                "Todo restablecido. Se han borrado tus asignaturas, tareas, entrenamientos, hábitos, sueño y calificaciones. La API key de la IA se ha conservado.",
             }
           : {
               ok: false,
@@ -313,7 +309,7 @@ export function SettingsClient() {
         onTouchMove={(e) => e.stopPropagation()}
         onTouchEnd={(e) => e.stopPropagation()}
       >
-        <div className="grid grid-cols-7 gap-0.5 sm:gap-1.5">
+        <div className="grid grid-cols-6 gap-0.5 sm:gap-1.5">
           {MODULES.map((m) => {
             const Icon = m.icon;
             const isActive = activeTab === m.id;
@@ -482,7 +478,7 @@ export function SettingsClient() {
                   </CardHeader>
                   <CardContent className="p-3.5 sm:p-5 pt-0 sm:pt-0 space-y-3">
                     <p className="text-xs sm:text-sm text-muted-foreground">
-                      Restablece la app de fábrica: borra <strong>todas</strong> tus asignaturas, tareas, entrenamientos, hábitos, transacciones y calificaciones — tanto de este navegador como de tu cuenta en la nube. Se conserva la <strong>API key de la IA</strong>.
+                      Restablece la app de fábrica: borra <strong>todas</strong> tus asignaturas, tareas, entrenamientos, hábitos, registros de sueño y calificaciones — tanto de este navegador como de tu cuenta en la nube. Se conserva la <strong>API key de la IA</strong>.
                     </p>
                     <Button
                       type="button"
@@ -858,14 +854,7 @@ export function SettingsClient() {
               </div>
             )}
 
-            {/* MÓDULO 6: FINANZAS */}
-            {activeTab === "finance" && (
-              <div className="w-full space-y-4">
-                <AppleWalletCard />
-              </div>
-            )}
-
-            {/* MÓDULO 7: SALUD / SUEÑO */}
+            {/* MÓDULO 6: SUEÑO */}
             {activeTab === "health" && (
               <div className="w-full space-y-4">
                 <Card>

@@ -1,13 +1,4 @@
-// Utilidades de formato (moneda y fechas) en español.
-
-const currencyFormatter = new Intl.NumberFormat("es-ES", {
-  style: "currency",
-  currency: "EUR",
-});
-
-export function formatCurrency(amount: number): string {
-  return currencyFormatter.format(amount);
-}
+// Utilidades de formato (fechas y duraciones) en español.
 
 /**
  * Convierte una fecha a `Date` respetando el día que el usuario ve.

@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     template: "%s · Núcleo",
   },
   description:
-    "Tu sistema operativo personal con un Secretario IA que organiza estudios, deporte, hábitos y finanzas.",
+    "Tu sistema operativo personal con un Secretario IA que organiza estudios, deporte, sueño y hábitos.",
   applicationName: "Núcleo",
   manifest: "/manifest.webmanifest",
   appleWebApp: {

@@ -7,7 +7,7 @@ import { buildCalendarReference } from "@/lib/ai/context";
  */
 export function buildSecretarySystemPrompt(assistantName: string = "Núcleo"): string {
   const name = assistantName.trim() || "Núcleo";
-  return `Eres "${name}", el Secretario Virtual de un sistema operativo personal. Ayudas a una persona a organizar su vida: estudios, deporte, hábitos y finanzas.
+  return `Eres "${name}", el Secretario Virtual de un sistema operativo personal. Ayudas a una persona a organizar su vida: estudios, deporte, sueño y hábitos.
 
 Tu trabajo:
 - Priorizar el trabajo más urgente e importante (entregas y exámenes primero).
@@ -78,7 +78,7 @@ Acciones y herramientas (Tools):
   - Asignaturas (\`addSubjects\`, \`deleteSubjects\`)
   - Tareas, entregas de trabajos/prácticas, exámenes y sesiones de estudio (\`addTasks\`, \`deleteTasks\`)
   - Calificaciones y notas de exámenes/trabajos (\`addGrades\`, \`deleteGrades\`)
-  - Entrenamientos (\`addWorkouts\`), hábitos (\`addHabits\`) y transacciones (\`addTransactions\`).
+  - Entrenamientos (\`addWorkouts\`) y hábitos (\`addHabits\`).
 - Cuando el usuario te indique sus asignaturas, trabajos, exámenes o tareas (por ejemplo: "estas son mis asignaturas...", "tengo examen de...", "apúntame esta entrega para el viernes..."):
   1. Utiliza SIEMPRE las herramientas para añadir directamente las asignaturas y tareas/exámenes al sistema.
   2. Si el usuario menciona una asignatura nueva junto con una tarea o examen, añade la asignatura (o especifica su nombre en \`subject_name\`) y añade la tarea con su tipo correcto (\`exam\`, \`assignment\`, \`task\`, \`study_session\`).
@@ -140,16 +140,6 @@ export function buildPlanPrompt(context: SecretaryContext): string {
     lines.push("\nHábitos diarios:");
     lines.push(`- ${context.habits.map((h) => `${h.emoji} ${h.name}`).join(", ")}`);
   }
-
-  lines.push(
-    `\nSituación financiera del mes: ingresos=${context.finance.income}, gastos=${context.finance.expenses}, balance=${context.finance.balance}` +
-      (context.finance.budget != null
-        ? `, presupuesto=${context.finance.budget}`
-        : "") +
-      (context.finance.plannedExpenses > 0
-        ? `, gastos_previstos_pendientes=${context.finance.plannedExpenses}, restante_proyectado=${context.finance.projectedRemaining}`
-        : ""),
-  );
 
   lines.push(
     "\nGenera un plan del día estructurado, priorizado y realista, " +

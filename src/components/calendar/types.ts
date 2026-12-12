@@ -1,6 +1,6 @@
-import type { Task, Transaction, Workout } from "@/lib/types";
+import type { Task, Workout } from "@/lib/types";
 
-export type FilterType = "all" | "academic" | "tasks" | "finance" | "sport";
+export type FilterType = "all" | "academic" | "tasks" | "sport";
 
 export const MONTH_NAMES = [
   "Enero",
@@ -30,21 +30,98 @@ export interface DayEvents {
   assignments: Task[];
   tasks: Task[];
   studySessions: Task[];
-  incomes: Transaction[];
-  expenses: Transaction[];
   workouts: Workout[];
 }
+
+export const EMPTY_DAY_EVENTS: DayEvents = {
+  exams: [],
+  assignments: [],
+  tasks: [],
+  studySessions: [],
+  workouts: [],
+};
 
 export interface MonthStatsData {
   exams: number;
   assignments: number;
   tasks: number;
-  income: number;
-  expenses: number;
-  net: number;
   workouts: number;
   workoutMinutes: number;
   totalEvents: number;
+}
+
+export function getAllDayTasks(ev: DayEvents): Task[] {
+  return [
+    ...ev.exams,
+    ...ev.assignments,
+    ...ev.tasks,
+    ...ev.studySessions,
+  ];
+}
+
+export function buildEventsByDate(
+  tasks: Task[],
+  workouts: Workout[],
+): Map<string, DayEvents> {
+  const map = new Map<string, DayEvents>();
+
+  const getEntry = (date: string): DayEvents => {
+    let entry = map.get(date);
+    if (!entry) {
+      entry = {
+        exams: [],
+        assignments: [],
+        tasks: [],
+        studySessions: [],
+        workouts: [],
+      };
+      map.set(date, entry);
+    }
+    return entry;
+  };
+
+  for (const t of tasks) {
+    if (!t.due_date) continue;
+    const entry = getEntry(t.due_date);
+    if (t.type === "exam") entry.exams.push(t);
+    else if (t.type === "assignment") entry.assignments.push(t);
+    else if (t.type === "study_session") entry.studySessions.push(t);
+    else entry.tasks.push(t);
+  }
+
+  for (const w of workouts) {
+    getEntry(w.date).workouts.push(w);
+  }
+
+  return map;
+}
+
+export function getEventsForDate(
+  tasks: Task[],
+  workouts: Workout[],
+  dateKey: string,
+): DayEvents {
+  const entry: DayEvents = {
+    exams: [],
+    assignments: [],
+    tasks: [],
+    studySessions: [],
+    workouts: [],
+  };
+
+  for (const t of tasks) {
+    if (t.due_date !== dateKey) continue;
+    if (t.type === "exam") entry.exams.push(t);
+    else if (t.type === "assignment") entry.assignments.push(t);
+    else if (t.type === "study_session") entry.studySessions.push(t);
+    else entry.tasks.push(t);
+  }
+
+  for (const w of workouts) {
+    if (w.date === dateKey) entry.workouts.push(w);
+  }
+
+  return entry;
 }
 
 export function toDateKey(year: number, monthZero: number, day: number): string {

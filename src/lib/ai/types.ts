@@ -28,21 +28,13 @@ export interface SecretaryContext {
   > & { subject_name?: string })[];
   habits: Pick<Habit, "name" | "emoji">[];
   workouts: Pick<Workout, "activity_type" | "duration_minutes">[];
-  finance: {
-    income: number;
-    expenses: number;
-    balance: number;
-    budget: number | null;
-    plannedExpenses: number;
-    projectedRemaining: number | null;
-  };
 }
 
 export interface PlanBlock {
   time: string; // "09:00"
   title: string;
   detail?: string;
-  category: "academic" | "sport" | "finance" | "personal" | "break";
+  category: "academic" | "sport" | "personal" | "break";
   priority: 1 | 2 | 3;
 }
 

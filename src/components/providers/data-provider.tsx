@@ -42,14 +42,11 @@ import type {
   WorkoutSchedule,
   Habit,
   HabitCompletion,
-  Transaction,
   Grade,
-  PlannedExpense,
-  RecurrenceFrequency,
   SleepLog,
   SleepSettings,
 } from "@/lib/types";
-import { computeFinance, type DashboardData } from "@/lib/data";
+import type { DashboardData } from "@/lib/data";
 import { todayKey } from "@/lib/format";
 import { findSubjectByExactName, findSubjectByName, namesMatch } from "@/lib/subjects";
 import { DEFAULT_SLEEP_SETTINGS, roundHours } from "@/lib/sleep";
@@ -65,7 +62,7 @@ const LEGACY_DELETED_TASKS_PREFIX = `${STORAGE_KEY}:deleted-tasks:`;
 
 const _supabase = createClient();
 
-/** Estado crudo persistido en localStorage (sin el resumen de finanzas, que se calcula). */
+/** Estado persistido en localStorage y sincronizado con Supabase. */
 export interface DataState {
   subjects: Subject[];
   tasks: Task[];
@@ -73,10 +70,7 @@ export interface DataState {
   workoutSchedule: WorkoutSchedule[];
   habits: Habit[];
   habitCompletions: HabitCompletion[];
-  transactions: Transaction[];
   grades: Grade[];
-  budget: number | null;
-  plannedExpenses: PlannedExpense[];
   sleepLogs: SleepLog[];
   sleepSettings: SleepSettings | null;
 }
@@ -123,23 +117,6 @@ export type WorkoutScheduleInput = {
   enabled?: boolean;
 };
 export type HabitInput = { name: string; emoji?: string };
-export type TransactionInput = {
-  type: "income" | "expense";
-  amount: number;
-  category: string;
-  date?: string;
-  description?: string | null;
-};
-export type PlannedExpenseInput = {
-  /** Gasto (por defecto) o ingreso previsto. */
-  kind?: "income" | "expense";
-  amount: number | string;
-  category: string;
-  description?: string | null;
-  date?: string | null;
-  /** Periodicidad: "monthly" para mensualidades (gimnasio, netflix, alquiler), "weekly", "yearly" o "once" (puntual). */
-  recurrence?: RecurrenceFrequency | null;
-};
 export type GradeInput = {
   subject_id?: string | null;
   subject_name?: string | null;
@@ -194,14 +171,6 @@ export interface DataActions {
   addHabits: (inputs: HabitInput[]) => void;
   deleteHabit: (id: string) => void;
   toggleHabit: (habitId: string) => void;
-  addTransaction: (input: TransactionInput) => void;
-  addTransactions: (inputs: TransactionInput[]) => void;
-  deleteTransaction: (id: string) => void;
-  setBudget: (amount: number | null) => void;
-  addPlannedExpense: (input: PlannedExpenseInput) => void;
-  addPlannedExpenses: (inputs: PlannedExpenseInput[]) => void;
-  deletePlannedExpense: (id: string) => void;
-  convertPlannedExpenseToTransaction: (id: string, date?: string) => void;
   addGrade: (input: GradeInput) => void;
   addGrades: (inputs: GradeInput[]) => void;
   updateGrade: (id: string, input: Partial<GradeInput>) => void;
@@ -252,10 +221,7 @@ function emptyState(): DataState {
     workoutSchedule: [],
     habits: [],
     habitCompletions: [],
-    transactions: [],
     grades: [],
-    budget: null,
-    plannedExpenses: [],
     sleepLogs: [],
     sleepSettings: null,
   };
@@ -283,7 +249,6 @@ function loadState(storageKey = STORAGE_KEY): DataState {
       ...emptyState(),
       ...parsed.data,
       grades: parsed.data.grades || [],
-      plannedExpenses: parsed.data.plannedExpenses || [],
       sleepLogs: parsed.data.sleepLogs || [],
       sleepSettings: parsed.data.sleepSettings || null,
     };
@@ -396,10 +361,7 @@ function mergeRemote(local: DataState, remote: DataState): DataState {
     workoutSchedule: merge(local.workoutSchedule, remote.workoutSchedule),
     habits: merge(local.habits, remote.habits),
     habitCompletions: merge(local.habitCompletions, remote.habitCompletions),
-    transactions: merge(local.transactions, remote.transactions),
     grades: merge(local.grades, remote.grades),
-    budget: remote.budget ?? local.budget,
-    plannedExpenses: merge(local.plannedExpenses, remote.plannedExpenses),
     // Los registros de sueño se identifican por FECHA, no por id: la misma noche
     // puede llegar con un id distinto desde Supabase (la fila la genera la BD,
     // que solo garantiza unicidad por usuario + fecha), así que se fusionan por
@@ -476,10 +438,7 @@ function localOnly(state: DataState): DataState {
     workoutSchedule: filter(state.workoutSchedule),
     habits: filter(state.habits),
     habitCompletions: filter(state.habitCompletions),
-    transactions: filter(state.transactions),
     grades: filter(state.grades),
-    budget: state.budget,
-    plannedExpenses: filter(state.plannedExpenses),
     sleepLogs: filter(state.sleepLogs),
     sleepSettings: state.sleepSettings,
   };
@@ -493,9 +452,7 @@ function hasRecords(state: DataState): boolean {
     state.workoutSchedule,
     state.habits,
     state.habitCompletions,
-    state.transactions,
     state.grades,
-    state.plannedExpenses,
     state.sleepLogs,
   ].some((items) => items.length > 0) || state.sleepSettings != null;
 }
@@ -517,11 +474,8 @@ async function syncStateToSupabase(
     ["tasks", keep("tasks", state.tasks.map(({ id, title, description, status, priority, type, category, due_date, start_time, remind_before_minutes, estimated_minutes, subject_id, session_index, total_sessions, parent_task_id, created_at, updated_at }) => ({ id, user_id: userId, title, description, status, priority, type, category, due_date, start_time: start_time ?? null, remind_before_minutes: remind_before_minutes ?? null, estimated_minutes, subject_id, session_index: session_index ?? null, total_sessions: total_sessions ?? null, parent_task_id: parent_task_id ?? null, created_at, updated_at })))],
     ["workouts", keep("workouts", state.workouts.map(({ id, activity_type, title, date, start_time, duration_minutes, notes, created_at }) => ({ id, user_id: userId, activity_type, title, date, start_time: start_time ?? null, duration_minutes, notes, created_at })))],
     ["workout_schedule", keep("workout_schedule", state.workoutSchedule.map(({ id, weekday, activity_type, title, time, duration_minutes, enabled, created_at }) => ({ id, user_id: userId, weekday, activity_type, title: title ?? null, time, duration_minutes, enabled, created_at })))],
-    ["transactions", keep("transactions", state.transactions.map(({ id, type, amount, category, description, date, created_at }) => ({ id, user_id: userId, type, amount, category, description, date, created_at })))],
     ["habit_completions", keep("habit_completions", state.habitCompletions.map(({ id, habit_id, completed_on }) => ({ id, user_id: userId, habit_id, completed_on })))],
     ["grades", keep("grades", state.grades.map(({ id, subject_id, task_id, title, score, max_score, weight_percentage, date, notes, created_at, updated_at }) => ({ id, user_id: userId, subject_id, task_id, title, score, max_score, weight_percentage, date, notes, created_at, updated_at })))],
-    ["budgets", state.budget == null ? [] : [{ user_id: userId, month: `${todayKey().slice(0, 7)}-01`, amount: state.budget }]],
-    ["planned_expenses", keep("planned_expenses", state.plannedExpenses.map(({ id, kind, amount, category, description, date, is_completed, created_at }) => ({ id, user_id: userId, kind: kind ?? "expense", amount: Number(amount), category, description: description ?? null, date: date ?? null, is_completed: Boolean(is_completed), created_at })))],
     // El id NO se envía: la fila se identifica por (user_id, date) y así el
     // upsert no reescribe la clave primaria de la fila que ya existía.
     // `updated_at` sí viaja (la fila tiene esa columna): así la fusión sabe cuál
@@ -539,7 +493,6 @@ async function syncStateToSupabase(
   ];
 
   const ON_CONFLICT: Record<string, string> = {
-    budgets: "user_id,month",
     sleep_logs: "user_id,date",
     sleep_settings: "user_id",
   };
@@ -846,22 +799,19 @@ export function DataProvider({ children }: { children: ReactNode }) {
           _supabase.from("workout_schedule").select("*").eq("user_id", userId),
           _supabase.from("habits").select("*").eq("user_id", userId),
           _supabase.from("habit_completions").select("*").eq("user_id", userId),
-          _supabase.from("transactions").select("*").eq("user_id", userId),
           _supabase.from("grades").select("*").eq("user_id", userId),
-          _supabase.from("budgets").select("amount").eq("user_id", userId).eq("month", `${todayKey().slice(0, 7)}-01`).maybeSingle(),
-          _supabase.from("planned_expenses").select("*").eq("user_id", userId),
           _supabase.from("sleep_logs").select("*").eq("user_id", userId),
           _supabase.from("sleep_settings").select("*").eq("user_id", userId).maybeSingle(),
         ]);
 
-        const labels = ["subjects", "tasks", "workouts", "workout_schedule", "habits", "habit_completions", "transactions", "grades", "budgets", "planned_expenses", "sleep_logs", "sleep_settings"];
+        const labels = ["subjects", "tasks", "workouts", "workout_schedule", "habits", "habit_completions", "grades", "sleep_logs", "sleep_settings"];
         results.forEach((result, index) => {
           if (result.error) {
             console.error(`[Supabase] cargar ${labels[index]}: ${result.error.message}`);
           }
         });
 
-        const [subjects, tasks, workouts, workoutScheduleRows, habits, habitCompletions, transactions, grades, budgetRow, plannedExpensesRows, sleepLogRows, sleepSettingsRow] = results.map(
+        const [subjects, tasks, workouts, workoutScheduleRows, habits, habitCompletions, grades, sleepLogRows, sleepSettingsRow] = results.map(
           (result) => result.data || [],
         );
         const normDate = (v: unknown): string | null =>
@@ -894,18 +844,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
           } as unknown as WorkoutSchedule)),
           habits: habits as Habit[],
           habitCompletions: (habitCompletions as Record<string, unknown>[]).map((h) => ({ ...h, completed_on: normDate(h.completed_on) } as unknown as HabitCompletion)),
-          transactions: (transactions as Record<string, unknown>[]).map((t) => ({ ...t, date: normDate(t.date) } as unknown as Transaction)),
           grades: grades as Grade[],
-          budget: budgetRow && !Array.isArray(budgetRow)
-            ? Number((budgetRow as { amount: number }).amount)
-            : null,
-          plannedExpenses: (plannedExpensesRows as Record<string, unknown>[]).map((p) => ({
-            ...p,
-            kind: p.kind === "income" ? "income" : "expense",
-            amount: Number(p.amount),
-            date: normDate(p.date),
-            is_completed: Boolean(p.is_completed),
-          } as unknown as PlannedExpense)),
           sleepLogs: (sleepLogRows as Record<string, unknown>[]).map((s) => ({
             ...s,
             date: normDate(s.date) ?? "",
@@ -1683,191 +1622,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
         }
       },
 
-      addTransaction: (input) => {
-        const iso = nowIso();
-        const id = newId();
-        const userId = uid();
-        const date = input.date ?? todayKey();
-        setState((prev) => ({
-          ...prev,
-          transactions: [
-            ...prev.transactions,
-            { id, user_id: userId, type: input.type, amount: Number(input.amount), category: input.category.trim(), description: input.description ?? null, date, created_at: iso } as Transaction,
-          ],
-        }));
-        if (userId !== "local") {
-          syncSupabase(_supabase.from("transactions").insert({ id, user_id: userId, type: input.type, amount: Number(input.amount), category: input.category.trim(), description: input.description ?? null, date, created_at: iso }));
-        }
-      },
-
-      addTransactions: (inputs) => {
-        const iso = nowIso();
-        const userId = uid();
-        const newTransactions = inputs.map((input) => ({ id: newId(), user_id: userId, type: input.type, amount: Number(input.amount), category: input.category.trim(), description: input.description ?? null, date: input.date ?? todayKey(), created_at: iso } as Transaction));
-        setState((prev) => ({ ...prev, transactions: [...prev.transactions, ...newTransactions] }));
-        if (userId !== "local" && newTransactions.length > 0) {
-          void syncSupabase(_supabase.from("transactions").insert(newTransactions), "guardar transacciones");
-        }
-      },
-
-      deleteTransaction: (id) => {
-        setState((prev) => ({ ...prev, transactions: prev.transactions.filter((t) => t.id !== id) }));
-        markDeleted([{ table: "transactions", key: id }]);
-      },
-
-      setBudget: (amount) => {
-        const userId = uid();
-        setState((prev) => ({ ...prev, budget: amount }));
-        if (userId !== "local") {
-          void syncSupabase(
-            amount == null
-              ? _supabase.from("budgets").delete().eq("user_id", userId).eq("month", `${todayKey().slice(0, 7)}-01`)
-              : _supabase.from("budgets").upsert({ user_id: userId, month: `${todayKey().slice(0, 7)}-01`, amount }, { onConflict: "user_id,month" }),
-            "guardar presupuesto",
-          );
-        }
-      },
-
-      addPlannedExpense: (input) => {
-        const id = newId();
-        const iso = nowIso();
-        const userId = uid();
-        const newPlanned: PlannedExpense = {
-          id,
-          user_id: userId,
-          kind: input.kind ?? "expense",
-          amount: Number(input.amount),
-          category: input.category.trim(),
-          description: input.description?.trim() || null,
-          date: input.date ?? null,
-          recurrence: input.recurrence ?? "once",
-          is_completed: false,
-          created_at: iso,
-        };
-        setState((prev) => ({
-          ...prev,
-          plannedExpenses: [...prev.plannedExpenses, newPlanned],
-        }));
-        if (userId !== "local") {
-          void syncSupabase(
-            _supabase.from("planned_expenses").insert(newPlanned),
-            "guardar gasto planificado",
-          );
-        }
-      },
-
-      addPlannedExpenses: (inputs) => {
-        const iso = nowIso();
-        const userId = uid();
-        const newPlannedList: PlannedExpense[] = inputs.map((input) => ({
-          id: newId(),
-          user_id: userId,
-          kind: input.kind ?? "expense",
-          amount: Number(input.amount),
-          category: input.category.trim(),
-          description: input.description?.trim() || null,
-          date: input.date ?? null,
-          recurrence: input.recurrence ?? "once",
-          is_completed: false,
-          created_at: iso,
-        }));
-        setState((prev) => ({
-          ...prev,
-          plannedExpenses: [...prev.plannedExpenses, ...newPlannedList],
-        }));
-        if (userId !== "local" && newPlannedList.length > 0) {
-          void syncSupabase(
-            _supabase.from("planned_expenses").insert(newPlannedList),
-            "guardar gastos planificados",
-          );
-        }
-      },
-
-      deletePlannedExpense: (id) => {
-        setState((prev) => ({
-          ...prev,
-          plannedExpenses: prev.plannedExpenses.filter((p) => p.id !== id),
-        }));
-        markDeleted([{ table: "planned_expenses", key: id }]);
-      },
-
-      convertPlannedExpenseToTransaction: (id, date) => {
-        const target = stateRef.current.plannedExpenses.find((p) => p.id === id);
-        if (!target) return;
-        const txDate = date || target.date || todayKey();
-        const txId = newId();
-        const iso = nowIso();
-        const userId = uid();
-        const newTx: Transaction = {
-          id: txId,
-          user_id: userId,
-          type: target.kind === "income" ? "income" : "expense",
-          amount: target.amount,
-          category: target.category,
-          description: target.description,
-          date: txDate,
-          created_at: iso,
-        };
-
-        // Si es recurrente (mensualidad, suscripción, semanal, anual),
-        // programamos automáticamente la siguiente ocurrencia para el próximo ciclo.
-        let nextPlanned: PlannedExpense | null = null;
-        if (target.recurrence && target.recurrence !== "once") {
-          const baseDate = target.date ? new Date(target.date + "T00:00:00") : new Date();
-          const nextD = new Date(baseDate);
-
-          if (target.recurrence === "monthly") {
-            nextD.setMonth(nextD.getMonth() + 1);
-          } else if (target.recurrence === "weekly") {
-            nextD.setDate(nextD.getDate() + 7);
-          } else if (target.recurrence === "yearly") {
-            nextD.setFullYear(nextD.getFullYear() + 1);
-          }
-
-          const ny = nextD.getFullYear();
-          const nm = String(nextD.getMonth() + 1).padStart(2, "0");
-          const nd = String(nextD.getDate()).padStart(2, "0");
-          const nextDateStr = `${ny}-${nm}-${nd}`;
-
-          nextPlanned = {
-            id: newId(),
-            user_id: userId,
-            kind: target.kind,
-            amount: target.amount,
-            category: target.category,
-            description: target.description,
-            date: nextDateStr,
-            recurrence: target.recurrence,
-            is_completed: false,
-            created_at: iso,
-          };
-        }
-
-        setState((prev) => ({
-          ...prev,
-          plannedExpenses: [
-            ...prev.plannedExpenses.filter((p) => p.id !== id),
-            ...(nextPlanned ? [nextPlanned] : []),
-          ],
-          transactions: [...prev.transactions, newTx],
-        }));
-        if (userId !== "local") {
-          void syncSupabase(
-            _supabase.from("transactions").insert(newTx),
-            "guardar transacción",
-          );
-          if (nextPlanned) {
-            void syncSupabase(
-              _supabase.from("planned_expenses").insert(nextPlanned),
-              "guardar siguiente mensualidad",
-            );
-          }
-        }
-        // Lo planificado pasa a ser un movimiento real: su fila original se borra (con
-        // lápida) para que el otro dispositivo no la devuelva.
-        markDeleted([{ table: "planned_expenses", key: id }]);
-      },
-
       addGrade: (input) => {
         const iso = nowIso();
         const userId = uid();
@@ -2316,21 +2070,17 @@ export function DataProvider({ children }: { children: ReactNode }) {
     };
   }, [markDeleted, reopenSleepLog]);
 
-  const value = useMemo<DataContextValue>(() => {
-    const finance = computeFinance(
-      state.transactions,
-      state.budget,
-      state.plannedExpenses,
-    );
-    return {
-      data: { ...state, finance },
+  const value = useMemo<DataContextValue>(
+    () => ({
+      data: state,
       hydrated,
       ready: hydrated && (initialSyncDone || syncTimedOut),
       actions,
       syncError,
       clearSyncError,
-    };
-  }, [state, hydrated, initialSyncDone, syncTimedOut, actions, syncError, clearSyncError]);
+    }),
+    [state, hydrated, initialSyncDone, syncTimedOut, actions, syncError, clearSyncError],
+  );
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }

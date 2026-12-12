@@ -5,7 +5,6 @@ import {
   Layers,
   GraduationCap,
   CheckCircle2,
-  Wallet,
   Dumbbell,
 } from "lucide-react";
 
@@ -14,57 +13,49 @@ interface CalendarFiltersProps {
   onFilterChange: (filter: FilterType) => void;
 }
 
+const FILTERS: {
+  id: FilterType;
+  label: string;
+  shortLabel?: string;
+  icon: typeof Layers;
+}[] = [
+  { id: "all", label: "Todo", icon: Layers },
+  {
+    id: "academic",
+    label: "Exámenes y entregas",
+    shortLabel: "Exámenes",
+    icon: GraduationCap,
+  },
+  { id: "tasks", label: "Tareas", icon: CheckCircle2 },
+  { id: "sport", label: "Deporte", icon: Dumbbell },
+];
+
 export function CalendarFilters({ filter, onFilterChange }: CalendarFiltersProps) {
   return (
-    <div className="order-2 flex flex-wrap items-center gap-2">
-      <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
-        <ListFilter className="h-3.5 w-3.5" /> Filtrar:
+    <div className="order-2 flex flex-wrap items-center gap-1.5">
+      <span className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+        <ListFilter className="h-3 w-3" />
+        <span className="hidden sm:inline">Filtrar:</span>
       </span>
-      <Button
-        variant={filter === "all" ? "default" : "outline"}
-        size="sm"
-        className="h-10 rounded-full text-xs md:h-7"
-        onClick={() => onFilterChange("all")}
-      >
-        <Layers className="mr-1 h-3 w-3" />
-        Todo
-      </Button>
-      <Button
-        variant={filter === "academic" ? "default" : "outline"}
-        size="sm"
-        className="h-10 rounded-full text-xs md:h-7"
-        onClick={() => onFilterChange("academic")}
-      >
-        <GraduationCap className="mr-1 h-3 w-3" />
-        Exámenes y Entregas
-      </Button>
-      <Button
-        variant={filter === "tasks" ? "default" : "outline"}
-        size="sm"
-        className="h-10 rounded-full text-xs md:h-7"
-        onClick={() => onFilterChange("tasks")}
-      >
-        <CheckCircle2 className="mr-1 h-3 w-3" />
-        Tareas
-      </Button>
-      <Button
-        variant={filter === "finance" ? "default" : "outline"}
-        size="sm"
-        className="h-10 rounded-full text-xs md:h-7"
-        onClick={() => onFilterChange("finance")}
-      >
-        <Wallet className="mr-1 h-3 w-3" />
-        Finanzas
-      </Button>
-      <Button
-        variant={filter === "sport" ? "default" : "outline"}
-        size="sm"
-        className="h-10 rounded-full text-xs md:h-7"
-        onClick={() => onFilterChange("sport")}
-      >
-        <Dumbbell className="mr-1 h-3 w-3" />
-        Deporte
-      </Button>
+      {FILTERS.map(({ id, label, shortLabel, icon: Icon }) => (
+        <Button
+          key={id}
+          variant={filter === id ? "default" : "outline"}
+          size="sm"
+          className="h-7 rounded-full px-2.5 text-[11px] sm:text-xs"
+          onClick={() => onFilterChange(id)}
+        >
+          <Icon className="mr-1 h-3 w-3" />
+          {shortLabel ? (
+            <>
+              <span className="sm:hidden">{shortLabel}</span>
+              <span className="hidden sm:inline">{label}</span>
+            </>
+          ) : (
+            label
+          )}
+        </Button>
+      ))}
     </div>
   );
 }

@@ -4,7 +4,7 @@
 export type TaskStatus = "pending" | "in_progress" | "done";
 export type TaskPriority = "low" | "medium" | "high" | "urgent";
 export type TaskType = "task" | "assignment" | "exam" | "study_session";
-export type TaskCategory = "personal" | "academic" | "sport" | "finance";
+export type TaskCategory = "personal" | "academic" | "sport";
 
 export interface Profile {
   id: string;
@@ -107,48 +107,6 @@ export interface HabitCompletion {
   completed_on: string; // YYYY-MM-DD
 }
 
-export interface Transaction {
-  id: string;
-  user_id: string;
-  type: "income" | "expense";
-  amount: number;
-  category: string;
-  description: string | null;
-  date: string; // YYYY-MM-DD
-  created_at: string;
-}
-
-export interface Budget {
-  id: string;
-  user_id: string;
-  month: string; // YYYY-MM (primer día)
-  amount: number;
-  created_at: string;
-}
-
-/**
- * Movimiento futuro planificado/previsto pero aún no realizado: un gasto que
- * sabes que vas a tener (una mensualidad, un recibo) o un ingreso que esperas
- * cobrar (una nómina, un trabajo puntual). Permite proyectar el presupuesto
- * mensual antes de que el dinero se mueva.
- */
-export type RecurrenceFrequency = "once" | "monthly" | "weekly" | "yearly";
-
-export interface PlannedExpense {
-  id: string;
-  user_id: string;
-  /** Si es dinero que sale (gasto) o que entra (ingreso). */
-  kind: "income" | "expense";
-  amount: number;
-  category: string;
-  description: string | null;
-  date: string | null; // YYYY-MM-DD (fecha prevista u objetivo)
-  /** Periodicidad: "monthly" para mensualidades (gimnasio, netflix, alquiler), "weekly", "yearly" o "once" (puntual). */
-  recurrence?: RecurrenceFrequency | null;
-  is_completed: boolean;
-  created_at: string;
-}
-
 /**
  * Nota/apunte del usuario. El contenido principal es texto (markdown). Además
  * puede llevar un adjunto opcional: imagen (data URL) o un archivo binario en
@@ -191,8 +149,8 @@ export interface SleepLog {
 }
 
 /**
- * Objetivo de sueño y preferencias. Es una única fila por usuario (como el
- * presupuesto mensual): si no existe, se usan los valores por defecto.
+ * Objetivo de sueño y preferencias. Es una única fila por usuario: si no existe,
+ * se usan los valores por defecto.
  */
 export interface SleepSettings {
   /** Horas de sueño objetivo (por defecto 8). */

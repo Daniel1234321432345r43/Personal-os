@@ -1,5 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card";
-import { formatCurrency, formatDuration } from "@/lib/format";
+import { formatDuration } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { DayCell, DayEvents, FilterType } from "./types";
 import { WEEKDAYS } from "./types";
@@ -8,8 +8,6 @@ import {
   FileText,
   BookOpen,
   CheckSquare,
-  ArrowDownRight,
-  ArrowUpRight,
   Dumbbell,
 } from "lucide-react";
 
@@ -49,21 +47,17 @@ export function MonthGrid({
             const isSelected = cell.key === selectedDate;
             const ev = eventsByDate.get(cell.key);
 
-            // Filtrar elementos según el filtro activo
             const showExams = filter === "all" || filter === "academic";
             const showAssignments = filter === "all" || filter === "academic";
             const showStudy =
               filter === "all" || filter === "academic" || filter === "tasks";
             const showTasks = filter === "all" || filter === "tasks";
-            const showFinance = filter === "all" || filter === "finance";
             const showSport = filter === "all" || filter === "sport";
 
             const examsList = showExams ? ev?.exams || [] : [];
             const assignmentsList = showAssignments ? ev?.assignments || [] : [];
             const studySessionsList = showStudy ? ev?.studySessions || [] : [];
             const tasksList = showTasks ? ev?.tasks || [] : [];
-            const incomesList = showFinance ? ev?.incomes || [] : [];
-            const expensesList = showFinance ? ev?.expenses || [] : [];
             const workoutsList = showSport ? ev?.workouts || [] : [];
 
             const totalBadges =
@@ -71,8 +65,6 @@ export function MonthGrid({
               assignmentsList.length +
               studySessionsList.length +
               tasksList.length +
-              incomesList.length +
-              expensesList.length +
               workoutsList.length;
 
             return (
@@ -85,7 +77,7 @@ export function MonthGrid({
                   cell.isCurrentMonth
                     ? "bg-card hover:bg-muted/40"
                     : "bg-muted/20 text-muted-foreground/60 opacity-60",
-                  isSelected && "ring-2 ring-primary border-primary",
+                  isSelected && "border-primary ring-2 ring-primary",
                   isToday && !isSelected && "border-primary/50 bg-primary/5",
                 )}
               >
@@ -103,7 +95,7 @@ export function MonthGrid({
                   </span>
 
                   {totalBadges > 0 && (
-                    <span className="hidden sm:inline-block text-[10px] font-medium text-muted-foreground">
+                    <span className="hidden text-[10px] font-medium text-muted-foreground sm:inline-block">
                       {totalBadges} {totalBadges === 1 ? "evento" : "eventos"}
                     </span>
                   )}
@@ -111,11 +103,10 @@ export function MonthGrid({
 
                 {/* Eventos dentro de la celda */}
                 <div className="mt-1 flex flex-1 flex-col gap-0.5 overflow-hidden">
-                  {/* Exámenes */}
                   {examsList.slice(0, 2).map((exam) => (
                     <div
                       key={exam.id}
-                      className="flex items-center gap-1 truncate rounded bg-red-500/15 px-1 py-0.5 text-[10px] font-medium text-red-700 dark:text-red-300 border border-red-500/20"
+                      className="flex items-center gap-1 truncate rounded border border-red-500/20 bg-red-500/15 px-1 py-0.5 text-[10px] font-medium text-red-700 dark:text-red-300"
                       title={`Examen: ${exam.title}`}
                     >
                       <GraduationCap className="h-3 w-3 shrink-0" />
@@ -123,11 +114,10 @@ export function MonthGrid({
                     </div>
                   ))}
 
-                  {/* Entregas */}
                   {assignmentsList.slice(0, 2).map((assign) => (
                     <div
                       key={assign.id}
-                      className="flex items-center gap-1 truncate rounded bg-amber-500/15 px-1 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300 border border-amber-500/20"
+                      className="flex items-center gap-1 truncate rounded border border-amber-500/20 bg-amber-500/15 px-1 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300"
                       title={`Entrega: ${assign.title}`}
                     >
                       <FileText className="h-3 w-3 shrink-0" />
@@ -135,11 +125,10 @@ export function MonthGrid({
                     </div>
                   ))}
 
-                  {/* Sesiones de estudio (1/N, 2/N) */}
                   {studySessionsList.slice(0, 2).map((study) => (
                     <div
                       key={study.id}
-                      className="flex items-center gap-1 truncate rounded bg-indigo-500/15 px-1 py-0.5 text-[10px] font-medium text-indigo-700 dark:text-indigo-300 border border-indigo-500/20"
+                      className="flex items-center gap-1 truncate rounded border border-indigo-500/20 bg-indigo-500/15 px-1 py-0.5 text-[10px] font-medium text-indigo-700 dark:text-indigo-300"
                       title={`Sesión de estudio: ${study.title}`}
                     >
                       <BookOpen className="h-3 w-3 shrink-0" />
@@ -147,11 +136,10 @@ export function MonthGrid({
                     </div>
                   ))}
 
-                  {/* Tareas */}
                   {tasksList.slice(0, 1).map((t) => (
                     <div
                       key={t.id}
-                      className="flex items-center gap-1 truncate rounded bg-blue-500/15 px-1 py-0.5 text-[10px] font-medium text-blue-700 dark:text-blue-300 border border-blue-500/20"
+                      className="flex items-center gap-1 truncate rounded border border-blue-500/20 bg-blue-500/15 px-1 py-0.5 text-[10px] font-medium text-blue-700 dark:text-blue-300"
                       title={`Tarea: ${t.title}`}
                     >
                       <CheckSquare className="h-3 w-3 shrink-0" />
@@ -159,26 +147,6 @@ export function MonthGrid({
                     </div>
                   ))}
 
-                  {/* Gastos / Ingresos */}
-                  {expensesList.length > 0 && (
-                    <div className="flex items-center gap-1 truncate rounded bg-rose-500/15 px-1 py-0.5 text-[10px] font-medium text-rose-700 dark:text-rose-300">
-                      <ArrowDownRight className="h-3 w-3 shrink-0" />
-                      <span className="truncate">
-                        -{formatCurrency(expensesList.reduce((a, b) => a + Number(b.amount), 0))}
-                      </span>
-                    </div>
-                  )}
-
-                  {incomesList.length > 0 && (
-                    <div className="flex items-center gap-1 truncate rounded bg-emerald-500/15 px-1 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
-                      <ArrowUpRight className="h-3 w-3 shrink-0" />
-                      <span className="truncate">
-                        +{formatCurrency(incomesList.reduce((a, b) => a + Number(b.amount), 0))}
-                      </span>
-                    </div>
-                  )}
-
-                  {/* Entrenamientos */}
                   {workoutsList.slice(0, 1).map((w) => (
                     <div
                       key={w.id}
@@ -192,9 +160,8 @@ export function MonthGrid({
                     </div>
                   ))}
 
-                  {/* Indicador de más eventos */}
                   {totalBadges > 3 && (
-                    <div className="text-[9px] font-semibold text-muted-foreground text-center pt-0.5">
+                    <div className="pt-0.5 text-center text-[9px] font-semibold text-muted-foreground">
                       +{totalBadges - 3} más
                     </div>
                   )}

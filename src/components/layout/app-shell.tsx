@@ -32,7 +32,6 @@ import {
   GraduationCap,
   Timer,
   Dumbbell,
-  Wallet,
   Moon,
   Settings,
   LogOut,
@@ -45,11 +44,7 @@ const navItems = [
   { href: "/academic", label: "Estudios", icon: GraduationCap },
   { href: "/pomodoro", label: "Pomodoro", icon: Timer },
   { href: "/sport", label: "Deporte", icon: Dumbbell },
-  // Sueño se abre desde aquí (sidebar de escritorio) y desde su tarjeta de
-  // "Hoy". A propósito NO está en BOTTOM_NAV_ROUTES: no aparece en la barra
-  // inferior móvil ni entra en el gesto de swipe.
   { href: "/sueno", label: "Sueño", icon: Moon },
-  { href: "/finance", label: "Finanzas", icon: Wallet },
   { href: "/settings", label: "Ajustes", icon: Settings },
 ];
 

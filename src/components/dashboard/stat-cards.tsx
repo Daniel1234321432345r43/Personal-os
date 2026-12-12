@@ -5,12 +5,13 @@ import { motion } from "framer-motion";
 import {
   ListTodo,
   Dumbbell,
-  Wallet,
+  Moon,
   GraduationCap,
   ChevronRight,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { formatCurrency, formatDuration, todayKey } from "@/lib/format";
+import { formatDuration, todayKey } from "@/lib/format";
+import { DEFAULT_SLEEP_SETTINGS, addDays, dateKey } from "@/lib/sleep";
 import type { DashboardData } from "@/lib/data";
 
 const MotionLink = motion.create(Link);
@@ -41,10 +42,9 @@ export function StatCards({ data }: { data: DashboardData }) {
 
   // Los exámenes se cuentan y se listan aparte del resto de tareas: con una
   // decena de exámenes por delante, mezclarlos dejaba las entregas invisibles.
-  const pendingTasks = data.tasks.filter(
+  const pending = data.tasks.filter(
     (t) => t.status !== "done" && t.type !== "exam",
-  );
-  const pending = pendingTasks.length;
+  ).length;
 
   const exams = data.tasks
     .filter((t) => t.type === "exam" && t.status !== "done" && t.due_date)
@@ -60,6 +60,12 @@ export function StatCards({ data }: { data: DashboardData }) {
   const completedToday = data.habitCompletions.filter(
     (c) => c.completed_on === today,
   ).length;
+
+  const sleepSettings = data.sleepSettings ?? DEFAULT_SLEEP_SETTINGS;
+  const sleepToday = dateKey(new Date());
+  const lastNight =
+    data.sleepLogs.find((l) => l.date === sleepToday) ??
+    data.sleepLogs.find((l) => l.date === addDays(sleepToday, -1));
 
   const cards = [
     {
@@ -92,36 +98,30 @@ export function StatCards({ data }: { data: DashboardData }) {
       tint: "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10",
     },
     {
-      label: "Balance del mes",
-      value: formatCurrency(data.finance.balance),
-      sub:
-        data.finance.budget != null
-          ? `de ${formatCurrency(data.finance.budget)} de presupuesto`
-          : "ingresos - gastos",
-      icon: Wallet,
-      tint: "text-amber-600 dark:text-amber-400 bg-amber-500/10",
+      label: "Última noche",
+      value: lastNight ? formatDuration(Math.round(lastNight.hours * 60)) : "—",
+      sub: lastNight
+        ? `objetivo ${sleepSettings.target_hours} h`
+        : "sin registrar aún",
+      icon: Moon,
+      tint: "text-indigo-600 dark:text-indigo-400 bg-indigo-500/10",
     },
   ];
 
   // Press / hover con física suave; la entrada a la pestaña la anima AppShell.
   const cardSpring = { type: "spring", stiffness: 500, damping: 32 } as const;
-  // `min-w-0` es imprescindible: las tarjetas son ítems de un grid y, sin esa
-  // restricción, su ancho mínimo lo marca el contenido (títulos de tarea largos
-  // con `truncate`, que no pueden partirse) y la cuadrícula desborda la pantalla.
   const cardClass =
     "flex min-w-0 flex-col overflow-hidden rounded-xl border bg-muted/40 p-3.5 transition-shadow duration-200 ease-out motion-safe:hover:shadow-md";
 
   return (
     <>
-      {/* ── Móvil: Bento grid (solo < lg) ─────────────────────────────
-          Deporte y Finanzas arriba, y los exámenes a ancho completo debajo:
-          en media columna los títulos no cabían y quedaban en «Examen de Á…». */}
-      <div className="grid grid-cols-2 gap-3 lg:hidden">
+      {/* ── Móvil: tarjetas de Deporte y Exámenes (solo < lg) ────────── */}
+      <div className="grid grid-cols-1 gap-3 lg:hidden">
         {/* Deporte → /sport */}
         <MotionLink
           href="/sport"
           whileHover={{ y: -2 }}
-          whileTap={{ scale: 0.96 }}
+          whileTap={{ scale: 0.98 }}
           transition={cardSpring}
           className={`gap-1.5 ${cardClass}`}
         >
@@ -130,13 +130,15 @@ export function StatCards({ data }: { data: DashboardData }) {
               <Dumbbell className="h-4 w-4" />
             </div>
             <span className="text-sm font-semibold">Deporte</span>
-            <ChevronRight className="ml-auto h-4 w-4 text-muted-foreground/50" />
+            <span className="ml-1 truncate text-xs text-muted-foreground">
+              {sportToday.length > 0
+                ? `${sportToday.length} entreno${sportToday.length === 1 ? "" : "s"} · ${formatDuration(sportTodayMinutes)}`
+                : data.habits.length > 0
+                  ? `${completedToday}/${data.habits.length} hábitos hoy`
+                  : "Sin entrenar aún hoy"}
+            </span>
+            <ChevronRight className="ml-auto h-4 w-4 shrink-0 text-muted-foreground/50" />
           </div>
-          <p className="text-xs text-muted-foreground">
-            {sportToday.length > 0
-              ? `${sportToday.length} entrenamiento${sportToday.length === 1 ? "" : "s"} · ${formatDuration(sportTodayMinutes)} hoy`
-              : "Sin entrenar aún hoy"}
-          </p>
           {sportToday.length > 0 && (
             <ul className="min-w-0 space-y-1 text-xs text-muted-foreground">
               {sportToday.slice(0, 2).map((w) => (
@@ -149,38 +151,10 @@ export function StatCards({ data }: { data: DashboardData }) {
               ))}
             </ul>
           )}
-          {sportToday.length === 0 && data.habits.length > 0 && (
-            <p className="text-xs text-muted-foreground">
-              {completedToday} de {data.habits.length} hábitos hoy
-            </p>
-          )}
         </MotionLink>
 
-        {/* Finanzas → /finance */}
-        <MotionLink
-          href="/finance"
-          whileHover={{ y: -2 }}
-          whileTap={{ scale: 0.96 }}
-          transition={cardSpring}
-          className={`gap-1 ${cardClass}`}
-        >
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
-              <Wallet className="h-4 w-4" />
-            </div>
-            <span className="text-sm font-semibold">Finanzas</span>
-            <ChevronRight className="ml-auto h-4 w-4 text-muted-foreground/50" />
-          </div>
-          <p className="text-xs text-muted-foreground">Balance del mes</p>
-          <p className="truncate text-lg font-semibold tracking-tight">
-            {formatCurrency(data.finance.balance)}
-          </p>
-        </MotionLink>
-
-        {/* Exámenes (ancho completo) → /academic. Antes esta tarjeta listaba
-            las tareas pendientes y el próximo examen se perdía entre ellas;
-            ahora los exámenes van aquí y las tareas, en la tarjeta de abajo. */}
-        <div className={`col-span-2 gap-2 ${cardClass}`}>
+        {/* Exámenes → /academic */}
+        <div className={`gap-2 ${cardClass}`}>
           <Link href="/academic" className="group flex min-w-0 flex-col gap-1">
             <div className="flex items-center gap-2">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-400">
@@ -223,7 +197,7 @@ export function StatCards({ data }: { data: DashboardData }) {
         </div>
       </div>
 
-      {/* ── Escritorio: grid de métricas (intacto, solo ≥ lg) ────────── */}
+      {/* ── Escritorio: grid de métricas (solo ≥ lg) ─────────────────── */}
       <div className="hidden gap-3 lg:grid lg:grid-cols-4">
         {cards.map(({ label, value, sub, icon: Icon, tint }) => (
           <Card

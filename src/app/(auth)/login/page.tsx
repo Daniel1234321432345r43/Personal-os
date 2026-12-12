@@ -19,7 +19,7 @@ import {
   Sparkles,
   GraduationCap,
   Dumbbell,
-  Wallet,
+  Moon,
   Clock,
   AlertTriangle,
 } from "lucide-react";
@@ -28,7 +28,7 @@ const features = [
   { icon: Sparkles, label: "Secretario IA", desc: "Asistente inteligente" },
   { icon: GraduationCap, label: "Estudios", desc: "Entregas y exámenes" },
   { icon: Dumbbell, label: "Deporte", desc: "Rutinas y hábitos" },
-  { icon: Wallet, label: "Finanzas", desc: "Balance mensual" },
+  { icon: Moon, label: "Sueño", desc: "Descanso y objetivos" },
 ];
 
 export default function LoginPage() {

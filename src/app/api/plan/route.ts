@@ -25,7 +25,7 @@ const planSchema = jsonSchema<DayPlan>({
           detail: { type: "string", description: "Detalle opcional" },
           category: {
             type: "string",
-            enum: ["academic", "sport", "finance", "personal", "break"],
+            enum: ["academic", "sport", "personal", "break"],
           },
           priority: { type: "number", enum: [1, 2, 3] },
         },
@@ -38,7 +38,7 @@ const planSchema = jsonSchema<DayPlan>({
 
 /**
  * Genera un "Plan del Día" estructurado y priorizado a partir del contexto
- * del usuario (tareas, notas, hábitos, entrenamientos y finanzas).
+ * del usuario (tareas, notas, hábitos y entrenamientos).
  */
 export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}));

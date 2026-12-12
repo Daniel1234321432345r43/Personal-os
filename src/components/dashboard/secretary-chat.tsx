@@ -12,8 +12,6 @@ import type {
   TaskInput,
   WorkoutInput,
   HabitInput,
-  TransactionInput,
-  PlannedExpenseInput,
   GradeInput,
 } from "@/components/providers/data-provider";
 import { buildSecretaryContext } from "@/lib/ai/context";
@@ -30,8 +28,6 @@ import {
   CheckCircle2,
   Dumbbell,
   Flame,
-  Wallet,
-  Clock,
   Award,
   ChevronDown,
   CircleAlert,
@@ -49,8 +45,6 @@ type ToolPayload = {
   tasks?: TaskInput[];
   workouts?: WorkoutInput[];
   habits?: HabitInput[];
-  transactions?: TransactionInput[];
-  plannedExpenses?: PlannedExpenseInput[];
   grades?: GradeInput[];
   task_ids?: string[];
   task_titles?: string[];
@@ -328,56 +322,6 @@ function ToolPartView({ part }: { part: Parameters<typeof isToolUIPart>[0] }) {
   }
 
   if (
-    toolName === "addTransactions" &&
-    Array.isArray(input.transactions) &&
-    input.transactions.length > 0
-  ) {
-    return (
-      <div className="mb-2 rounded-xl border border-purple-500/20 bg-purple-500/5 p-2.5 text-xs">
-        <div className="mb-1 flex items-center gap-1.5 font-medium text-purple-600 dark:text-purple-400">
-          <Wallet className="h-3.5 w-3.5" />
-          <span>Transacción financiera registrada</span>
-        </div>
-        <div className="text-muted-foreground">
-          {input.transactions.map((tr, i) => (
-            <span key={i}>
-              {tr.type === "expense" ? "-" : "+"}
-              {tr.amount}€ ({tr.category})
-            </span>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (
-    toolName === "addPlannedExpenses" &&
-    Array.isArray(input.plannedExpenses) &&
-    input.plannedExpenses.length > 0
-  ) {
-    return (
-      <div className="mb-2 rounded-xl border border-amber-500/20 bg-amber-500/5 p-2.5 text-xs">
-        <div className="mb-1 flex items-center gap-1.5 font-medium text-amber-600 dark:text-amber-400">
-          <Clock className="h-3.5 w-3.5" />
-          <span>Movimiento previsto / mensualidad programada</span>
-        </div>
-        <div className="text-muted-foreground flex flex-wrap gap-2">
-          {input.plannedExpenses.map((pe, i) => (
-            <span key={i} className="inline-flex items-center gap-1">
-              ~{pe.amount}€ {pe.description ? `(${pe.description})` : `(${pe.category})`}
-              {pe.recurrence && pe.recurrence !== "once" && (
-                <span className="rounded bg-amber-500/15 px-1 py-0.2 text-[10px] text-amber-700 dark:text-amber-300 font-medium">
-                  {pe.recurrence === "monthly" ? "🔁 Mensual" : `🔁 ${pe.recurrence}`}
-                </span>
-              )}
-            </span>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (
     toolName === "addGrades" &&
     Array.isArray(input.grades) &&
     input.grades.length > 0
@@ -508,16 +452,6 @@ export function SecretaryChat() {
               Array.isArray(input.habits)
             ) {
               actions.addHabits(input.habits);
-            } else if (
-              toolName === "addTransactions" &&
-              Array.isArray(input.transactions)
-            ) {
-              actions.addTransactions(input.transactions);
-            } else if (
-              toolName === "addPlannedExpenses" &&
-              Array.isArray(input.plannedExpenses)
-            ) {
-              actions.addPlannedExpenses(input.plannedExpenses);
             } else if (
               toolName === "addGrades" &&
               Array.isArray(input.grades)

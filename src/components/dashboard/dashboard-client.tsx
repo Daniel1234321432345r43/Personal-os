@@ -1,11 +1,15 @@
 "use client";
 
+import { useMemo } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatDateLong } from "@/lib/format";
+import { formatDateLong, todayKey } from "@/lib/format";
+import { useStudyLog } from "@/lib/study-log";
 import { useData } from "@/components/providers/data-provider";
 import { useSettings } from "@/components/providers/settings-provider";
 import { SyncErrorBanner } from "@/components/layout/sync-error-banner";
+import { DayDetailPanel } from "@/components/calendar/day-detail-panel";
+import { getEventsForDate } from "@/components/calendar/types";
 import { StatCards } from "./stat-cards";
 import { SleepCard } from "./sleep-card";
 import { SecretaryChat } from "./secretary-chat";
@@ -38,8 +42,20 @@ function LoadingState() {
 }
 
 export function DashboardClient() {
-  const { data, hydrated } = useData();
+  const { data, hydrated, actions } = useData();
   const { settings } = useSettings();
+  const study = useStudyLog();
+  const today = todayKey();
+
+  const subjectById = useMemo(
+    () => new Map(data.subjects.map((s) => [s.id, s])),
+    [data.subjects],
+  );
+
+  const todayEvents = useMemo(
+    () => getEventsForDate(data.tasks, data.workouts, today),
+    [data.tasks, data.workouts, today],
+  );
 
   if (!hydrated) return <LoadingState />;
 
@@ -67,8 +83,23 @@ export function DashboardClient() {
 
         {/* Columna derecha */}
         <div className="min-w-0 space-y-6">
-          {/* Sueño (las antiguas «Rutinas de hoy» se han quitado: no se usaban) */}
+          {/* Sueño */}
           <SleepCard data={data} />
+
+          {/* Tareas del día (misma vista que en el calendario, centrada en hoy) */}
+          <DayDetailPanel
+            selectedDate={today}
+            today={today}
+            selectedDayEvents={todayEvents}
+            subjectById={subjectById}
+            studyByTask={study.byTask}
+            allTasks={data.tasks}
+            onToggleTaskDone={actions.toggleTaskDone}
+            onDeleteTask={actions.deleteTask}
+            onDeleteWorkout={actions.deleteWorkout}
+            className="bg-muted/40"
+            headerLink={{ href: "/calendar", label: "Ver calendario" }}
+          />
 
           {/* Exámenes y tareas van en tarjetas distintas: mezclados, los
               exámenes de la próxima semana escondían las entregas. */}

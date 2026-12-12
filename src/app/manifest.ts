@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Núcleo — Sistema Operativo Personal",
     short_name: "Núcleo",
     description:
-      "Tu sistema operativo personal con un Secretario IA para estudios, deporte y finanzas.",
+      "Tu sistema operativo personal con un Secretario IA para estudios, deporte y sueño.",
     start_url: "/dashboard",
     display: "standalone",
     background_color: "#ffffff",

@@ -40,7 +40,6 @@ export function buildSecretaryContext(data: DashboardData): SecretaryContext {
         activity_type: w.activity_type,
         duration_minutes: w.duration_minutes,
       })),
-    finance: data.finance,
   };
 }
 
@@ -181,15 +180,6 @@ export function buildContextText(ctx: SecretaryContext): string {
       `\nHábitos diarios: ${ctx.habits.map((h) => `${h.emoji} ${h.name}`).join(", ")}`,
     );
   }
-
-  const { finance } = ctx;
-  lines.push(
-    `\nFinanzas del mes: ingresos=${finance.income}, gastos=${finance.expenses}, balance=${finance.balance}` +
-      (finance.budget != null ? `, presupuesto=${finance.budget}` : "") +
-      (finance.plannedExpenses > 0
-        ? `, gastos_previstos_pendientes=${finance.plannedExpenses}, restante_proyectado=${finance.projectedRemaining}`
-        : ""),
-  );
 
   return lines.join("\n");
 }

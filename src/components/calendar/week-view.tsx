@@ -1,10 +1,10 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { formatCurrency, formatDateLong, formatDuration } from "@/lib/format";
+import { formatDateLong, formatDuration } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { DayEvents } from "./types";
 import type { Subject } from "@/lib/types";
-import { ArrowUpRight, ArrowDownRight, Dumbbell } from "lucide-react";
+import { Dumbbell } from "lucide-react";
 
 interface WeekDayItem {
   key: string;
@@ -104,23 +104,9 @@ export function WeekView({
                       <span className="font-medium">Tarea:</span> {t.title}
                     </div>
                   ))}
-                  {ev.incomes.map((tx) => (
-                    <div key={tx.id} className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
-                      <ArrowUpRight className="h-3 w-3 text-emerald-500" />
-                      <span className="font-medium">+{formatCurrency(Number(tx.amount))}</span>
-                      <span className="text-muted-foreground">{tx.category}</span>
-                    </div>
-                  ))}
-                  {ev.expenses.map((tx) => (
-                    <div key={tx.id} className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
-                      <ArrowDownRight className="h-3 w-3 text-red-500" />
-                      <span className="font-medium">-{formatCurrency(Number(tx.amount))}</span>
-                      <span className="text-muted-foreground">{tx.category}</span>
-                    </div>
-                  ))}
                   {ev.workouts.map((w) => (
                     <div key={w.id} className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
-                      <Dumbbell className="h-3 w-3 text-blue-500" />
+                      <Dumbbell className="h-3 w-3 text-purple-500" />
                       <span className="font-medium">{w.activity_type}</span>
                       {w.duration_minutes && (
                         <span className="text-muted-foreground">

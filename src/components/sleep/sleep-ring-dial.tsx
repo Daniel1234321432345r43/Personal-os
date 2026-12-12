@@ -202,6 +202,9 @@ export function SleepRingDial({
         onPointerMove={handlePointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
+        onTouchStart={(e) => e.stopPropagation()}
+        onTouchMove={(e) => e.stopPropagation()}
+        onTouchEnd={(e) => e.stopPropagation()}
         className={`relative aspect-square w-full touch-none ${
           dragging ? "cursor-grabbing" : "cursor-grab"
         }`}

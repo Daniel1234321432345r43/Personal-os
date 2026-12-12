@@ -28,9 +28,7 @@ export const SYNC_TABLES = [
   "workout_schedule",
   "habits",
   "habit_completions",
-  "transactions",
   "grades",
-  "planned_expenses",
   "sleep_logs",
 ] as const;
 
@@ -48,9 +46,7 @@ export const TABLE_KEY_COLUMN: Record<SyncTable, string> = {
   workout_schedule: "id",
   habits: "id",
   habit_completions: "id",
-  transactions: "id",
   grades: "id",
-  planned_expenses: "id",
   sleep_logs: "date",
 };
 
@@ -69,9 +65,7 @@ export const STATE_FIELD_OF_TABLE: Record<SyncTable, string> = {
   workout_schedule: "workoutSchedule",
   habits: "habits",
   habit_completions: "habitCompletions",
-  transactions: "transactions",
   grades: "grades",
-  planned_expenses: "plannedExpenses",
   sleep_logs: "sleepLogs",
 };
 

@@ -58,7 +58,7 @@ export const secretaryTools = {
                 "Tipo de elemento: 'exam' para exámenes/controles; 'assignment' para entregas/trabajos/prácticas; 'study_session' para sesiones de estudio; 'task' para tareas generales",
               ),
             category: z
-              .enum(["academic", "personal", "sport", "finance"])
+              .enum(["academic", "personal", "sport"])
               .optional()
               .describe(
                 "Categoría temática (opcional). Déjala vacía si no la tienes clara: el sistema pone 'academic' cuando hay asignatura y 'personal' cuando el elemento es general (por ejemplo un bloque de estudio sin asignatura)",
@@ -261,95 +261,6 @@ export const secretaryTools = {
         action: "addHabits",
         count: habits.length,
         habits,
-      };
-    },
-  }),
-
-  addTransactions: tool({
-    description:
-      "Añade transacciones financieras (ingresos o gastos del presupuesto).",
-    inputSchema: z.object({
-      transactions: z.array(
-        z.object({
-          type: z
-            .enum(["income", "expense"])
-            .describe("Tipo: 'income' (ingreso) o 'expense' (gasto)"),
-          amount: z.number().describe("Importe numérico en euros/moneda local"),
-          category: z
-            .string()
-            .describe("Categoría (ej. Comida, Transporte, Ocio, Universidad, Nómina)"),
-          date: z
-            .string()
-            .optional()
-            .describe("Fecha en formato YYYY-MM-DD"),
-          description: z
-            .string()
-            .optional()
-            .nullable()
-            .describe("Concepto o detalle"),
-        }),
-      ),
-    }),
-    execute: async ({ transactions }) => {
-      const normalized = transactions.map((tr) => ({
-        ...tr,
-        date: normalizeRelativeDate(tr.date) ?? tr.date,
-      }));
-      return {
-        success: true,
-        action: "addTransactions",
-        count: normalized.length,
-        transactions: normalized,
-      };
-    },
-  }),
-
-  addPlannedExpenses: tool({
-    description:
-      "Añade movimientos futuros previstos o planificados al presupuesto mensual: gastos que se van a tener (compras futuras, recibos, mensualidades) o ingresos que se esperan cobrar (nómina, trabajo puntual).",
-    inputSchema: z.object({
-      plannedExpenses: z.array(
-        z.object({
-          kind: z
-            .enum(["expense", "income"])
-            .optional()
-            .default("expense")
-            .describe(
-              "'expense' si es dinero que sale (por defecto) o 'income' si es dinero que entra",
-            ),
-          amount: z.number().describe("Importe previsto en euros"),
-          category: z
-            .string()
-            .describe("Categoría (ej. Alimentación, Ocio, Vivienda, Transporte)"),
-          description: z
-            .string()
-            .optional()
-            .nullable()
-            .describe("Concepto o motivo del gasto planificado"),
-          date: z
-            .string()
-            .optional()
-            .describe("Fecha prevista aproximada en formato YYYY-MM-DD"),
-          recurrence: z
-            .enum(["once", "monthly", "weekly", "yearly"])
-            .optional()
-            .default("once")
-            .describe(
-              "Periodicidad: 'monthly' para mensualidades o suscripciones recurrentes (gimnasio, netflix, spotify, alquiler, nómina mensual), 'weekly', 'yearly' o 'once' para un movimiento puntual",
-            ),
-        }),
-      ),
-    }),
-    execute: async ({ plannedExpenses }) => {
-      const normalized = plannedExpenses.map((pe) => ({
-        ...pe,
-        date: normalizeRelativeDate(pe.date) ?? pe.date,
-      }));
-      return {
-        success: true,
-        action: "addPlannedExpenses",
-        count: normalized.length,
-        plannedExpenses: normalized,
       };
     },
   }),

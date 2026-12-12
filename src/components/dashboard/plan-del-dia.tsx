@@ -13,7 +13,6 @@ import type { SecretaryContext } from "@/lib/ai/types";
 const categoryStyles: Record<string, string> = {
   academic: "border-l-blue-500",
   sport: "border-l-emerald-500",
-  finance: "border-l-amber-500",
   personal: "border-l-violet-500",
   break: "border-l-muted-foreground/40",
 };
